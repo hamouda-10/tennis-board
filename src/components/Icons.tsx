@@ -19,6 +19,33 @@ export const BellacorteLogo: React.FC<{ className?: string; ariaHidden?: boolean
   </svg>
 );
 
+export const TennisBallEmblem: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+    <defs>
+      <radialGradient id="ballGrad" cx="35%" cy="32%" r="70%">
+        <stop offset="0%" stopColor="#eff876" />
+        <stop offset="65%" stopColor="#cddb3a" />
+        <stop offset="100%" stopColor="#9aa71e" />
+      </radialGradient>
+    </defs>
+    <circle cx="18" cy="18" r="15.5" fill="url(#ballGrad)" stroke="#1b3a28" strokeWidth="1" />
+    <path
+      d="M 7.5 6.5 C 14 12, 14 24, 7.5 29.5"
+      fill="none"
+      stroke="#f7f9d4"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+    <path
+      d="M 28.5 6.5 C 22 12, 22 24, 28.5 29.5"
+      fill="none"
+      stroke="#f7f9d4"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 export const FourPointStar: React.FC<{ className?: string; style?: React.CSSProperties }> = ({
   className = '',
   style,

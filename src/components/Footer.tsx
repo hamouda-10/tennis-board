@@ -2,7 +2,7 @@ import React from 'react';
 import { BellacorteLogo } from './Icons';
 
 export const Footer: React.FC = () => (
-  <footer className="bg-[#142d1f] text-[#f4ecd6] px-[4.6vw] md:px-[3vw] py-12 border-t border-[#f4ecd6]/15">
+  <footer className="bg-[#06140d] text-[#f4ecd6] px-[4.6vw] md:px-[3vw] py-12 border-t border-[#d9b555]/30">
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
       <div className="flex items-center gap-4">
         <BellacorteLogo className="w-10 h-10 text-[#f4ecd6] shrink-0" />

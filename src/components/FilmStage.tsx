@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { Award, GraduationCap, Users } from 'lucide-react';
 import { MEDIA_ASSETS } from '../data/assets';
 import { parseMp4Index } from '../lib/mp4Index';
-import { EmbossFilterSvg, FourPointStar } from './Icons';
+import { EmbossFilterSvg, FourPointStar, TennisBallEmblem } from './Icons';
 
 export interface StageScrollState {
   reveal: number;
@@ -146,6 +147,9 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
   const geometryRef = useRef<SVGSVGElement | null>(null);
   const cornerFlowerWrapRef = useRef<HTMLDivElement | null>(null);
   const sideFlowerWrapRef = useRef<HTMLDivElement | null>(null);
+  const heroCopyRef = useRef<HTMLDivElement | null>(null);
+  const goldRingRef = useRef<HTMLDivElement | null>(null);
+  const goldRibbonsRef = useRef<SVGSVGElement | null>(null);
   const finaleRef = useRef<HTMLElement | null>(null);
   const finaleTitleRef = useRef<HTMLHeadingElement | null>(null);
   const finaleScriptPathRef = useRef<SVGPathElement | null>(null);
@@ -629,20 +633,25 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
         }
       }
 
-      // Reveal geometry calculations
+      // Reveal geometry calculations (circle starts gracefully on left side on wide desktop to frame the right RTL gold hero!)
+      const isWideHero = W >= 1024;
       const fit = (share: number) => Math.min(1, (W * share) / (0.31 * H));
-      const size = Math.min(fit(0.56), (seen * 0.33) / (0.31 * H));
-      const startCentre = seen / 2;
+      const size = isWideHero
+        ? Math.min(fit(0.46), (seen * 0.36) / (0.31 * H))
+        : Math.min(fit(0.56), (seen * 0.28) / (0.31 * H));
+      const startCentreX = isWideHero ? W * 0.35 : W * 0.5;
+      const startCentre = isWideHero ? seen * 0.49 : seen * 0.41;
       const startRadius = 0.31 * H * size;
       const startPicH = 0.92 * H * size;
       const startPicTop = startCentre - 0.315 * H * size;
 
-      const growth = Math.hypot(W / 2, H / 2) + 1 - startRadius;
+      const growth = Math.hypot(W / 2, H / 2) + 2 - startRadius;
       const liveRadius = startRadius + growth * reveal * reveal;
       const pan = Math.min(
         1,
-        reveal * Math.sqrt(Math.max(0, growth) / Math.max(1, startCentre - startRadius))
+        reveal * Math.sqrt(Math.max(0, growth) / Math.max(1, Math.abs(H / 2 - startRadius)))
       );
+      const liveCentreX = startCentreX + (W / 2 - startCentreX) * smoothstep(0, 0.72, reveal);
       const liveCentreY = startCentre + (H / 2 - startCentre) * pan * pan;
       const picTop = startPicTop * Math.pow(1 - pan * pan, 1.25);
       const spread = Math.min(
@@ -657,7 +666,7 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
           Math.max(1, fullHeight);
 
       const away = smoothstep(0, 0.62, reveal);
-      const relief = 1 - smoothstep(0, 0.4, reveal);
+      const relief = 1 - smoothstep(0, 0.38, reveal);
 
       // Upright horizontal pan
       let uprightShiftX = 0;
@@ -756,39 +765,56 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
           apertureEl.style.clipPath = 'none';
           apertureEl.style.transform = `translate3d(${uprightShiftX}px, 0, 0)`;
         } else {
-          apertureEl.style.clipPath = `circle(${liveRadius}px at 50% ${liveCentreY}px)`;
+          apertureEl.style.clipPath = `circle(${liveRadius}px at ${liveCentreX}px ${liveCentreY}px)`;
           apertureEl.style.transform = 'none';
         }
       }
 
-      // Inner video & canvas sizing/positioning
+      // Inner video & canvas sizing/positioning (track liveCentreX when opening!)
+      const videoOffsetX = isOpen ? 0 : liveCentreX - W / 2;
       const mediaTransform = isOpen
         ? 'translate(-50%, 0) scale(1)'
-        : `translate(-50%, ${picTop}px) scale(${zoom})`;
+        : `translate(calc(-50% + ${videoOffsetX}px), ${picTop}px) scale(${zoom})`;
       videoEl.style.transform = mediaTransform;
       canvasEl.style.transform = mediaTransform;
 
-      // Opening wordmark exit
-      const wmEl = wordmarkRef.current;
-      if (wmEl) {
-        if (reveal >= 0.48) {
-          wmEl.style.visibility = 'hidden';
+      // Brushed-gold halo ring hugging the live circular film aperture
+      const ringEl = goldRingRef.current;
+      if (ringEl) {
+        if (isOpen || reveal > 0.62) {
+          ringEl.style.display = 'none';
         } else {
-          wmEl.style.visibility = 'visible';
-          const wmScale = (fullHeight * zoom) / Math.max(1, startPicH);
-          const wmLift = picTop + (startCentre - startPicTop) * wmScale - H / 2;
-          wmEl.style.transform = `translate(-50%, calc(-50% + ${wmLift}px)) scale(${wmScale})`;
+          ringEl.style.display = 'block';
+          const d = liveRadius * 2 + 10;
+          ringEl.style.width = `${d}px`;
+          ringEl.style.height = `${d}px`;
+          ringEl.style.left = `${liveCentreX}px`;
+          ringEl.style.top = `${liveCentreY}px`;
+          ringEl.style.opacity = String(1 - smoothstep(0.18, 0.58, reveal));
+        }
+      }
 
-          const prog = clamp01(reveal / 0.48);
-          if (wordmarkTextRef.current) {
-            const textFade = 1 - smoothstep(0.08, 0.72, prog);
-            wordmarkTextRef.current.style.opacity = String(textFade);
-            wordmarkTextRef.current.style.transform = `translateY(${-prog * 48}%)`;
-          }
-          if (wmPath) {
-            const drawShare = 1 - smoothstep(0.02, 0.44, prog);
-            wmPath.style.strokeDashoffset = `${wmLen * (1 - drawShare)}`;
-          }
+      // Hero luxury copy column fade-out on scroll
+      const heroEl = heroCopyRef.current;
+      if (heroEl) {
+        if (reveal >= 0.45) {
+          heroEl.style.display = 'none';
+        } else {
+          heroEl.style.display = 'flex';
+          const p = smoothstep(0, 0.36, reveal);
+          heroEl.style.opacity = String(1 - p);
+          heroEl.style.transform = `translate3d(${p * 38}px, ${-p * 18}px, 0)`;
+        }
+      }
+
+      // Gold swooshes fade-out on scroll
+      const ribEl = goldRibbonsRef.current;
+      if (ribEl) {
+        if (isOpen) {
+          ribEl.style.display = 'none';
+        } else {
+          ribEl.style.display = 'block';
+          ribEl.style.opacity = String(relief);
         }
       }
 
@@ -796,31 +822,34 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
       const hideOpen = isOpen ? 'none' : '';
       if (geometryRef.current) {
         geometryRef.current.style.display = hideOpen;
-        geometryRef.current.style.opacity = String(0.17 * relief);
+        geometryRef.current.style.opacity = String(0.11 * relief);
       }
       if (embossLeftRef.current) {
-        embossLeftRef.current.style.display = hideOpen;
-        embossLeftRef.current.style.opacity = String(relief);
+        embossLeftRef.current.style.display = 'none';
       }
       if (embossRightRef.current) {
-        embossRightRef.current.style.display = hideOpen;
-        embossRightRef.current.style.opacity = String(relief);
+        embossRightRef.current.style.display = 'none';
       }
       if (noteRef.current) {
         noteRef.current.style.display = hideOpen;
         noteRef.current.style.opacity = String(relief);
       }
+      if (wordmarkRef.current) {
+        wordmarkRef.current.style.display = 'none';
+      }
 
-      // Seal following circle rim
+      // Seal stays hidden on wide desktop where the centered top crest leads the layout; shown softly on mobile/tablet
       const sealEl = sealRef.current;
       if (sealEl) {
-        sealEl.style.display = hideOpen;
-        if (!isOpen) {
-          const sealLeft = Math.min(W * 0.5 + 0.72 * liveRadius, W - 0.075 * H);
+        if (isOpen || isWideHero) {
+          sealEl.style.display = 'none';
+        } else {
+          sealEl.style.display = '';
+          const sealLeft = Math.min(liveCentreX + 0.72 * liveRadius, W - 0.09 * H);
           const sealTop = liveCentreY - 0.72 * liveRadius;
           sealEl.style.left = `${sealLeft}px`;
           sealEl.style.top = `${sealTop}px`;
-          sealEl.style.opacity = String(1 - smoothstep(0.55, 0.92, reveal));
+          sealEl.style.opacity = String(0.95 * (1 - smoothstep(0.35, 0.72, reveal)));
         }
       }
 
@@ -837,16 +866,16 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
       if (cornerFlowerWrapRef.current) {
         cornerFlowerWrapRef.current.style.display = hideOpen;
         if (!isOpen) {
-          const px = -ptrX * 1.3;
-          const py = -ptrY * 1.3;
+          const px = -ptrX * 1.1;
+          const py = -ptrY * 1.1;
           cornerFlowerWrapRef.current.style.transform = `translate3d(calc(${-110 * away}% + ${px}vh), calc(${45 * away}% + ${py}vh), 0) rotate(${-24 * away}deg)`;
         }
       }
       if (sideFlowerWrapRef.current) {
         sideFlowerWrapRef.current.style.display = hideOpen;
         if (!isOpen) {
-          const px = -ptrX * 2.4;
-          const py = -ptrY * 2.4;
+          const px = -ptrX * 2.0;
+          const py = -ptrY * 2.0;
           sideFlowerWrapRef.current.style.transform = `translate3d(calc(${125 * away}% + ${px}vh), calc(-50% - ${22 * away}% + ${py}vh), 0) rotate(${16 * away}deg)`;
         }
       }
@@ -977,7 +1006,7 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
     >
       <div
         ref={stageRef}
-        className="stage-bg grain-layer sticky top-0 z-[1] h-screen w-full overflow-hidden pointer-events-none text-[#f4ecd6]"
+        className="stage-hero-bg grain-layer sticky top-0 z-[1] h-screen w-full overflow-hidden pointer-events-none text-[#f4ecd6]"
         style={{ willChange: 'transform, clip-path' }}
       >
         <EmbossFilterSvg />
@@ -990,52 +1019,147 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
           aria-hidden="true"
         />
 
-        {/* Embossed paper words */}
-        <div
-          ref={embossRightRef}
-          data-text={'إرسال\nوإتقان'}
+        {/* Hidden legacy emboss refs kept safely */}
+        <div ref={embossRightRef} className="hidden" aria-hidden="true" />
+        <div ref={embossLeftRef} className="hidden" aria-hidden="true" />
+
+        {/* Stadium floodlight shafts & golden sweeping corner ribbons */}
+        <svg
+          ref={goldRibbonsRef}
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full z-[3] pointer-events-none"
           aria-hidden="true"
-          className="emboss-word hidden md:block"
-          style={{
-            fontSize: 'clamp(64px, 13.5vh, 155px)',
-            left: 'calc(50% + 26vh)',
-            top: 'calc(50% + 10vh)',
-          }}
         >
-          {'إرسال\nوإتقان'}
-        </div>
+          <defs>
+            <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#a98124" stopOpacity="0.1" />
+              <stop offset="35%" stopColor="#f5df96" stopOpacity="0.95" />
+              <stop offset="70%" stopColor="#d9b555" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#8b6918" stopOpacity="0.3" />
+            </linearGradient>
+            <linearGradient id="goldRibbonL" x1="100%" y1="0%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="#a98124" stopOpacity="0.05" />
+              <stop offset="45%" stopColor="#f5df96" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#b58d2d" stopOpacity="0.55" />
+            </linearGradient>
+          </defs>
+          {/* Right bottom sweeping gold ribbon */}
+          <path
+            d="M 860 900 Q 1190 835 1440 715 L 1440 765 Q 1170 865 820 900 Z"
+            fill="url(#goldRibbon)"
+          />
+          {/* Left bottom sweeping gold ribbon */}
+          <path
+            d="M 0 740 Q 220 845 500 900 L 440 900 Q 190 860 0 778 Z"
+            fill="url(#goldRibbonL)"
+          />
+          {/* Delicate inner gold hairline accent */}
+          <path
+            d="M 480 868 Q 720 855 960 868"
+            fill="none"
+            stroke="#d9b555"
+            strokeOpacity="0.45"
+            strokeWidth="1.2"
+          />
+        </svg>
+
+        {/* Right Side Luxury Hero Lockup (RTL matching mockup) */}
         <div
-          ref={embossLeftRef}
-          data-text={'بيلا\nكورتي'}
-          aria-hidden="true"
-          className="emboss-word hidden md:block"
-          style={{
-            fontSize: 'clamp(64px, 13.5vh, 155px)',
-            right: 'calc(50% + 26vh)',
-            top: 'calc(50% + 10vh)',
-          }}
+          ref={heroCopyRef}
+          className="absolute z-[4] flex flex-col items-center lg:items-start text-center lg:text-right px-6 lg:px-0 inset-x-0 bottom-[13vh] lg:bottom-auto lg:inset-x-auto lg:right-[6vw] lg:top-1/2 lg:-translate-y-1/2 lg:max-w-[38vw]"
+          style={{ willChange: 'transform, opacity' }}
         >
-          {'بيلا\nكورتي'}
+          {/* Fine top gold accent bar */}
+          <div className="w-[104px] h-[2px] bg-gradient-to-l from-transparent via-[#f5df96] to-transparent lg:from-[#d9b555] lg:to-transparent mb-4" />
+
+          <h1
+            className="m-0 font-ruqaa font-bold leading-[1.08] drop-shadow-[0_6px_26px_rgba(0,0,0,0.45)]"
+            style={{ fontSize: 'clamp(42px, 5.4vw, 84px)' }}
+          >
+            <span className="block text-white">نادي بيلاكورتي</span>
+            <span className="block text-gold-gradient mt-1">للتنس والبادل</span>
+          </h1>
+
+          {/* Curved golden brush underline */}
+          <svg
+            viewBox="0 0 360 22"
+            className="w-[min(320px,68vw)] mt-2.5 overflow-visible"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="goldUnderline" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#a98124" stopOpacity="0.1" />
+                <stop offset="48%" stopColor="#f5df96" />
+                <stop offset="100%" stopColor="#b88e2c" stopOpacity="0.3" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 10 14 Q 180 2 350 13"
+              fill="none"
+              stroke="url(#goldUnderline)"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+          </svg>
+
+          <p className="font-ui text-[clamp(14px,1.35vw,19px)] text-[#f4ecd6]/90 mt-2 mb-0 tracking-wide">
+            رياضة · لياقة · مجتمع راقٍ
+          </p>
+
+          {/* 3 Gold-Circled Feature Pillars */}
+          <div className="hidden sm:grid grid-cols-3 items-start gap-0 mt-7 lg:mt-9 w-full max-w-[430px]">
+            {[
+              { icon: Users, label: 'مجتمع رياضي مميز' },
+              { icon: GraduationCap, label: 'أكاديمية متخصصة' },
+              { icon: Award, label: 'ملاعب عالمية' },
+            ].map(({ icon: Icon, label }, idx) => (
+              <div
+                key={label}
+                className={`flex flex-col items-center text-center px-3 ${
+                  idx > 0 ? 'border-r border-[#d9b555]/30' : ''
+                }`}
+              >
+                <div className="w-12 h-12 rounded-full border border-[#d9b555]/85 bg-[#0a2115]/80 flex items-center justify-center mb-2.5 shadow-[0_0_20px_rgba(217,181,85,0.16)]">
+                  <Icon className="w-5 h-5 text-[#f5df96]" aria-hidden="true" />
+                </div>
+                <span className="font-ui text-[12.5px] leading-[1.35] text-[#f4ecd6]/92">
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Poetic Note below circle */}
+        {/* Bottom Center Gold Rule + Tennis Ball Emblem + Scroll Cue */}
         <div
           ref={noteRef}
-          className="absolute left-1/2 -translate-x-1/2 z-[2] text-center whitespace-nowrap"
-          style={{
-            top: 'calc(50svh + 35 * var(--o))',
-            fontSize: 'max(17px, 2.8vh)',
-            lineHeight: 1.25,
-          }}
+          className="absolute left-1/2 -translate-x-1/2 bottom-[3.2vh] z-[4] text-center flex flex-col items-center gap-1.5 w-full max-w-[680px] px-4"
         >
-          <p className="font-editorial m-0">ملاعب مفتوحة بين النخيل والسرو</p>
-          <span
-            className="block font-ui mt-[1.2vh] opacity-75"
-            style={{ fontSize: 'max(13px, 1.75vh)' }}
-          >
-            مرّر لأسفل للإرسال
+          <div className="flex items-center justify-center gap-3 w-full">
+            <span className="h-[1px] flex-1 max-w-[140px] bg-gradient-to-l from-[#f5df96]/90 to-transparent" />
+            <TennisBallEmblem className="w-7 h-7 shrink-0 drop-shadow-[0_3px_10px_rgba(0,0,0,0.45)]" />
+            <span className="h-[1px] flex-1 max-w-[140px] bg-gradient-to-r from-[#f5df96]/90 to-transparent" />
+          </div>
+          <p className="font-editorial text-[clamp(16px,2vh,22px)] text-white m-0 leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+            ملاعب مفتوحة بين النخيل والسرو
+          </p>
+          <span className="font-ui text-[clamp(12px,1.5vh,14px)] text-[#f5df96] tracking-wide">
+            مرّر لأسفل للإرسال وبدء التجربة السينمائية
           </span>
         </div>
+
+        {/* Brushed Gold Halo Ring hugging the live film aperture circle */}
+        <div
+          ref={goldRingRef}
+          aria-hidden="true"
+          className="absolute z-[2] rounded-full pointer-events-none -translate-x-1/2 -translate-y-1/2"
+          style={{
+            border: '2px solid rgba(245, 223, 150, 0.72)',
+            boxShadow:
+              '0 0 0 6px rgba(217, 181, 85, 0.08), 0 0 54px rgba(217, 181, 85, 0.18), inset 0 0 28px rgba(0,0,0,0.3)',
+          }}
+        />
 
         {/* Architectural Geometry SVG */}
         <svg
@@ -1361,7 +1485,7 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
               <h2
                 ref={finaleTitleRef}
                 aria-label="نادي بادل كلوب"
-                className="m-0 font-ruqaa font-bold text-white leading-[0.9] drop-shadow-[0_6px_30px_rgba(0,0,0,0.28)]"
+                className="m-0 font-ruqaa font-bold text-white leading-[0.9] drop-shadow-[0_6px_30px_rgba(0,0,0,0.38)]"
                 style={{
                   fontSize: 'clamp(64px, 15vw, 240px)',
                   opacity: 0,
@@ -1375,7 +1499,7 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
             <div className="hidden md:flex flex-col items-end relative mb-[1.5vw]">
               <div
                 ref={finaleScriptTextRef}
-                className="font-ruqaa text-[#f4ecd6] whitespace-nowrap"
+                className="font-ruqaa text-gold-gradient whitespace-nowrap"
                 style={{ fontSize: 'clamp(36px, 5.5vw, 88px)', opacity: 0 }}
               >
                 بيلاكورتي
@@ -1385,8 +1509,8 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
                   ref={finaleScriptPathRef}
                   d="M 265 14 C 180 30, 95 28, 15 12"
                   fill="none"
-                  stroke="#f4ecd6"
-                  strokeWidth="3"
+                  stroke="#f5df96"
+                  strokeWidth="3.2"
                   strokeLinecap="round"
                 />
               </svg>
@@ -1423,15 +1547,16 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
           }}
         />
 
-        {/* Flowers Layer (Corner + Side) */}
+        {/* Flowers Layer (Corner + Side) tinted subtly into the emerald stadium night */}
         <div
           ref={cornerFlowerWrapRef}
-          className="absolute z-[4] pointer-events-none select-none"
+          className="absolute z-[2] pointer-events-none select-none opacity-65"
           style={{
             left: '-5vh',
             bottom: 'calc(100vh - 100dvh - 5vh)',
-            width: 'min(56vh, 40vw)',
+            width: 'min(48vh, 34vw)',
             transformOrigin: 'bottom left',
+            filter: 'brightness(0.76) saturate(0.88)',
           }}
         >
           <img
@@ -1444,12 +1569,13 @@ export const FilmStage: React.FC<FilmStageProps> = ({ onStateChange }) => {
 
         <div
           ref={sideFlowerWrapRef}
-          className="absolute z-[4] pointer-events-none select-none"
+          className="absolute z-[2] pointer-events-none select-none opacity-60"
           style={{
             right: '-5vh',
-            top: '54%',
-            width: 'min(36vh, 30vw)',
+            top: '56%',
+            width: 'min(32vh, 26vw)',
             transformOrigin: 'right center',
+            filter: 'brightness(0.72) saturate(0.85)',
           }}
         >
           <img
