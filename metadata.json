@@ -1,0 +1,6 @@
+{
+  "name": "نادي بيلاكورتي للتنس والبادل",
+  "description": "نادي بيلاكورتي للتنس والبادل في مصر — تجربة سينمائية تفاعلية، حجز فوري للملاعب، ومتجر إلكتروني متكامل بالعملة المصرية وخيارات دفع محلية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

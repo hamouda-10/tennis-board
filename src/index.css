@@ -1,0 +1,405 @@
+@import "tailwindcss";
+
+:root {
+  --felt: #1b3a28;
+  --felt-hi: #24492f;
+  --felt-lo: #142d1f;
+  --felt-bar: #1d3e2a;
+  --cream: #f4ecd6;
+  --paper: #f6f0e0;
+  --leaf: #2f7a4a;
+  --court-blue: #2b5c8a;
+  --court-blue-hover: #3d76ab;
+  --ball: #d8e34a;
+  --ball-stroke: #f4f7c4;
+  --white: #ffffff;
+  --o: min(1vh, 1.8065vw, 100svh * 0.010645);
+  --u: min(1vw, 1.75vh);
+  --edge: 3vw;
+  --ease-out: cubic-bezier(0.16, 0.84, 0.24, 1);
+  --ease-curtain: cubic-bezier(0.62, 0.02, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+}
+
+@layer base {
+  html {
+    background-color: var(--felt);
+    scrollbar-width: none;
+    overscroll-behavior: none;
+    scroll-behavior: smooth;
+    font-family: "Amiri", "Times New Roman", serif;
+    color: var(--felt);
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--felt);
+    overflow-x: clip;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 3px;
+  }
+}
+
+.font-ruqaa {
+  font-family: "Aref Ruqaa", "Amiri", serif;
+}
+
+.font-editorial {
+  font-family: "Amiri", "Times New Roman", serif;
+}
+
+.font-ui {
+  font-family: "IBM Plex Sans Arabic", "Amiri", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-bg {
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--felt-hi) 0%,
+    var(--felt) 55%,
+    var(--felt-lo) 100%
+  );
+}
+
+.grain-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-url);
+  background-repeat: repeat;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-open::before {
+  display: none;
+}
+
+/* Embossed words on the opening stage */
+.emboss-word {
+  position: absolute;
+  font-family: "Aref Ruqaa", serif;
+  font-weight: 700;
+  white-space: pre-line;
+  color: rgb(8 30 16 / 6%);
+  line-height: 1.05;
+  text-align: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.emboss-word::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: #000000;
+  filter: url(#press);
+  opacity: calc(0.66 * var(--relief, 1));
+  pointer-events: none;
+}
+
+/* Flower & vine gentle sway */
+@keyframes sway-slow {
+  from {
+    transform: rotate(-1deg) skewX(-0.6deg);
+  }
+  to {
+    transform: rotate(1deg) skewX(0.6deg);
+  }
+}
+
+.flower-sway-corner {
+  animation: sway-slow 9s ease-in-out infinite alternate;
+}
+
+.flower-sway-side {
+  animation: sway-slow 11s ease-in-out -4s infinite alternate;
+}
+
+/* Arrival transitions for cream editorial sections */
+.reveal-target [data-word] {
+  display: inline-block;
+  transform: translateY(105%);
+  opacity: 0;
+  transition: transform 0.85s var(--ease-out), opacity 0.55s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 65ms);
+}
+
+.reveal-target.is-in [data-word] {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.reveal-target [data-script-mask] {
+  clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+  transition: clip-path 1.2s cubic-bezier(0.45, 0.05, 0.3, 1) 0.35s;
+}
+
+.reveal-target.is-in [data-script-mask] {
+  clip-path: polygon(-10% 0, 110% 0, 110% 100%, -10% 100%);
+}
+
+.reveal-target [data-copy-line] {
+  display: block;
+  transform: translateY(110%);
+  opacity: 0;
+  transition: transform 0.85s var(--ease-out), opacity 0.5s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 75ms);
+}
+
+.reveal-target.is-in [data-copy-line] {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.reveal-photo {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1.35s var(--ease-curtain);
+}
+
+.reveal-photo.reveal-from-right {
+  clip-path: inset(0 0 0 100%);
+}
+
+.reveal-photo.is-in,
+.is-in .reveal-photo {
+  clip-path: inset(0 0 0 0);
+}
+
+.reveal-photo img {
+  transform: scale(1.16);
+  transition: transform 1.6s var(--ease-out);
+}
+
+.reveal-photo.is-in img,
+.is-in .reveal-photo img {
+  transform: scale(1);
+}
+
+.reveal-photo-frame {
+  position: absolute;
+  inset: 3.2vw;
+  border: 1.5px solid var(--cream);
+  opacity: 0;
+  pointer-events: none;
+  transition: inset 0.9s var(--ease-out) 0.45s, opacity 0.6s ease 0.45s;
+}
+
+.reveal-photo.is-in .reveal-photo-frame,
+.is-in .reveal-photo .reveal-photo-frame {
+  inset: 1.3vw;
+  opacity: 1;
+}
+
+.reveal-fact {
+  transform: translateY(0.7em);
+  opacity: 0;
+  transition: transform 0.85s var(--ease-out), opacity 0.55s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+
+.is-in .reveal-fact {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.reveal-patch {
+  transform: scale(1.45) rotate(-14deg);
+  opacity: 0;
+  transition: transform 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s, opacity 0.4s ease 0.9s;
+}
+
+.is-in .reveal-patch {
+  transform: scale(1) rotate(var(--patch-rot, 12deg));
+  opacity: 1;
+}
+
+.reveal-vine-top {
+  transform: scale(0.45) rotate(-22deg);
+  opacity: 0;
+  transition: transform 1.4s cubic-bezier(0.2, 0.9, 0.25, 1) 0.55s, opacity 0.7s ease 0.55s;
+}
+
+.reveal-vine-bottom {
+  transform: scale(0.45) rotate(22deg);
+  opacity: 0;
+  transition: transform 1.4s cubic-bezier(0.2, 0.9, 0.25, 1) 0.3s, opacity 0.7s ease 0.3s;
+}
+
+.is-in .reveal-vine-top,
+.is-in .reveal-vine-bottom {
+  transform: scale(1) rotate(0deg);
+  opacity: 1;
+}
+
+.reveal-row-rule {
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.9s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+
+.is-in .reveal-row-rule {
+  transform: scaleX(1);
+}
+
+/* Booking SVG court states */
+.court-btn {
+  cursor: pointer;
+}
+
+.court-btn .court-floor {
+  transition: fill 0.25s ease;
+}
+
+.court-btn .court-line {
+  transition: stroke 0.25s ease;
+}
+
+.court-btn:hover .court-floor {
+  fill: var(--court-blue-hover);
+}
+
+.court-btn[aria-pressed="true"] .court-floor {
+  fill: var(--cream);
+}
+
+.court-btn[aria-pressed="true"] .court-line {
+  stroke: var(--court-blue);
+}
+
+.court-btn:focus-visible .court-hit {
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.court-chalk {
+  stroke-dasharray: var(--len, 800);
+  stroke-dashoffset: var(--len, 800);
+  transition: stroke-dashoffset 1.25s cubic-bezier(0.4, 0, 0.3, 1);
+  transition-delay: calc(var(--delay, 0) * 1ms + 220ms);
+}
+
+.plan-in .court-chalk {
+  stroke-dashoffset: 0;
+}
+
+.plan-item {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s var(--ease-out), transform 0.75s var(--ease-out);
+  transition-delay: calc(var(--delay, 0) * 1ms);
+}
+
+.plan-in .plan-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.plan-tree {
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: 20% 20%;
+  transition: transform 0.65s var(--ease-pop);
+  transition-delay: calc(450ms + var(--ti, 0) * 32ms);
+}
+
+.plan-in .plan-tree {
+  transform: scale(1);
+}
+
+.ball-marker {
+  transition: transform 0.55s var(--ease-pop), opacity 0.22s ease;
+}
+
+/* Menu gradient cap over film */
+.menu-cap {
+  background: linear-gradient(
+    to bottom,
+    rgb(9 32 24 / 62%) 0%,
+    rgb(9 32 24 / 40%) 45%,
+    transparent 100%
+  );
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .flower-sway-corner,
+  .flower-sway-side {
+    animation: none !important;
+  }
+  .reveal-target [data-word],
+  .reveal-target [data-script-mask],
+  .reveal-target [data-copy-line],
+  .reveal-photo,
+  .reveal-photo img,
+  .reveal-photo-frame,
+  .reveal-fact,
+  .reveal-patch,
+  .reveal-vine-top,
+  .reveal-vine-bottom,
+  .reveal-row-rule,
+  .plan-item,
+  .plan-tree,
+  .court-chalk {
+    transition: none !important;
+    transform: none !important;
+    clip-path: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .ball-marker {
+    transition: none !important;
+  }
+}
+
+/* Upright viewport tweaks */
+@media (max-aspect-ratio: 1/1) {
+  .finale-rails,
+  .finale-star,
+  .finale-halo {
+    display: none !important;
+  }
+}
+
+@media (max-height: 480px) {
+  .finale-rails {
+    display: none !important;
+  }
+}
+
+/* Subtle custom scrollbars for drawers */
+.drawer-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.drawer-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background: rgba(27, 58, 40, 0.25);
+  border-radius: 99px;
+}
